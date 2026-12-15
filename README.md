@@ -111,6 +111,46 @@ Each task stores its `id`, a sequential `number`, its `text`, `createdAt`, and `
 - **Colors**: edit `constants/theme.ts`.
 - **Icons & splash screen**: replace the images under `assets/images/` and update `app.json`.
 
+## Testing & builds
+
+```bash
+npm test                          # 14 Jest tests (reducer + home screen)
+npm run typecheck                 # TypeScript strict mode
+npm run lint                      # ESLint
+npx expo export --platform all    # Production JS bundles for iOS, Android and web
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests on every push to `main` and on every pull request.
+
+## Changelog
+
+### 2026-12-15: cleanup, bug fixes and tests
+
+**Bugs fixed**
+- The done state lived in each row component instead of in the task data.
+- Task numbers were `tasks.length + 1`, so they repeated after a delete. They now always increase.
+- The task time was always shown as "PM" and depended on the date format. It now uses the device locale.
+- The input kept its text after adding a task (it wasn't a controlled input).
+- Empty or whitespace-only tasks could be added.
+- In dark mode the clock and input text were black on a near-black background.
+- Long lists didn't scroll.
+- The static web build threw a React hydration error caused by the clock.
+- The root layout pointed at a `(tabs)` route that doesn't exist.
+
+**Refactor & performance**
+- Task logic moved into a pure reducer (`lib/tasks.ts`) used through a `useTasks` hook.
+- Tasks render in a `FlatList` with memoised rows. The clock is its own component, so only it re-renders every second.
+- Added a safe-area wrapper, a status bar, accessible `Pressable` buttons, submit on Enter, an empty state and a done-task strikethrough.
+- Light and dark palettes in `constants/theme.ts`, applied everywhere.
+
+**Cleanup**
+- Removed 9 unused dependencies (bottom tabs, navigation elements, haptics, image, symbols, web browser, reanimated, worklets, gesture handler), the starter React logos and the `reset-project` script.
+- Renamed the app from "artem5" to "Simple Todo" and added a `.gitignore`.
+
+**Tests & CI**
+- Added Jest (`jest-expo`) and React Native Testing Library with 14 tests.
+- Added `typecheck` and `test` scripts and a CI workflow.
+
 ## Learn more
 
 - [Expo documentation](https://docs.expo.dev/)
