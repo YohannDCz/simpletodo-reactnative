@@ -1,32 +1,45 @@
-/* eslint-disable @typescript-eslint/no-empty-object-type */
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 
 interface ButtonProps {
-  backgroundColor?: string;
-  text?: string;
-  onPress?: () => void;
+  text: string;
+  onPress: () => void;
+  color: string;
+  disabled?: boolean;
+  accessibilityLabel?: string;
 }
+
 export default function Button({
-  backgroundColor = "blue",
-  text = "Add",
+  text,
   onPress,
+  color,
+  disabled = false,
+  accessibilityLabel,
 }: ButtonProps) {
   return (
-    <TouchableOpacity
-      style={[styles.button, { backgroundColor: backgroundColor }]}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? text}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: color, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
+      ]}
     >
-      <Text style={{ color: "white" }}>{text}</Text>
-    </TouchableOpacity>
+      <Text style={styles.text}>{text}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    padding: 8,
+    paddingHorizontal: 12,
     borderRadius: 5,
     justifyContent: "center",
     alignItems: "center",
     height: 40,
+    minWidth: 72,
   },
+  text: { color: "white", fontWeight: "600" },
 });

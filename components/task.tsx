@@ -1,91 +1,79 @@
-import { TaskProps } from "@/app";
-import { useState } from "react";
+import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
+
+import { usePalette } from "@/hooks/use-palette";
+import { formatDateTime, formatTime, Task } from "@/lib/tasks";
 import Button from "./ui/button";
 
-export default function Task({
-  id,
-  date,
-  count,
-  text,
-  tasks,
-  setTasks,
-}: {
-  id: number;
-  date: string;
-  count: number;
-  text: string;
-  tasks: TaskProps[];
-  setTasks: (tasks: TaskProps[]) => void;
-}) {
-  const [isDone, setIsDone] = useState<boolean>(false);
-  const [dateDone, setDateDone] = useState<Date | null>(null);
+interface TaskItemProps {
+  task: Task;
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
+}
 
-  const handleDone = () => {
-    setIsDone(!isDone);
-    if (!isDone) {
-      setDateDone(new Date());
-    } else {
-      setDateDone(null);
-    }
-  };
-
-  const deleteTask = () => {
-    console.log(id);
-    setTasks(tasks.filter((task) => task.id !== id));
-  };
+function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
+  const palette = usePalette();
+  const isDone = task.doneAt !== null;
 
   return (
-    <View key={id} style={styles.taskContainer}>
-      <View style={{ flexDirection: "column" }}>
-        <View
-          style={{
-            flexDirection: "column",
-            height: "100%",
-            justifyContent: "space-between",
-          }}
-        >
-          <View>
-            <View style={{ flexDirection: "row" }}>
-              <Text style={{ marginRight: 4, color: "grey" }}>
-                {date.split(" ")[1] + " PM"}
-              </Text>
-              <Text style={{ color: "blue", textDecorationLine: "underline" }}>
-                Task no {count}
-              </Text>
-            </View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", color: "purple" }}>
-              {text}
-            </Text>
-          </View>
-          {isDone && (
-            <Text style={{ color: "green" }}>
-              Done at {dateDone!.toLocaleString()}
-            </Text>
-          )}
+    <View style={[styles.container, { backgroundColor: palette.card }]}>
+      <View style={styles.content}>
+        <View style={styles.meta}>
+          <Text style={{ color: palette.mutedText }}>
+            {formatTime(task.createdAt)}
+          </Text>
+          <Text style={[styles.number, { color: palette.primary }]}>
+            Task no {task.number}
+          </Text>
         </View>
+        <Text
+          style={[
+            styles.text,
+            { color: palette.accent },
+            isDone && styles.textDone,
+          ]}
+        >
+          {task.text}
+        </Text>
+        {isDone && (
+          <Text style={{ color: palette.success }}>
+            Done at {formatDateTime(task.doneAt!)}
+          </Text>
+        )}
       </View>
-      <View style={{ flexDirection: "column" }}>
-        <Button text={isDone ? "Undone" : "Done"} onPress={handleDone} />
-        <View style={{ height: 4 }} />
+      <View style={styles.actions}>
         <Button
-          backgroundColor="red"
+          text={isDone ? "Undone" : "Done"}
+          color={palette.primary}
+          accessibilityLabel={`Mark task ${task.number} as ${isDone ? "not done" : "done"}`}
+          onPress={() => onToggle(task.id)}
+        />
+        <Button
           text="Delete"
-          onPress={() => deleteTask()}
+          color={palette.danger}
+          accessibilityLabel={`Delete task ${task.number}`}
+          onPress={() => onDelete(task.id)}
         />
       </View>
     </View>
   );
 }
 
+export default memo(TaskItem);
+
 const styles = StyleSheet.create({
-  taskContainer: {
+  container: {
     flexDirection: "row",
-    padding: 10,
-    backgroundColor: "white",
-    width: "100%",
-    height: 130,
-    borderRadius: 10,
     justifyContent: "space-between",
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
+    minHeight: 100,
   },
+  content: { flex: 1, gap: 4 },
+  meta: { flexDirection: "row", gap: 4 },
+  number: { textDecorationLine: "underline" },
+  text: { fontSize: 16, fontWeight: "bold" },
+  textDone: { textDecorationLine: "line-through", opacity: 0.6 },
+  actions: { gap: 4 },
 });
