@@ -1,48 +1,47 @@
-import { TaskProps } from "@/app/index";
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, TextInput, View } from "react-native";
+
+import { usePalette } from "@/hooks/use-palette";
+import Clock from "./clock";
 import Button from "./ui/button";
 
-export default function Header({
-  tasks,
-  setTasks,
-}: {
-  tasks: TaskProps[];
-  setTasks: (tasks: TaskProps[]) => void;
-}) {
-  const [date, setDate] = useState(new Date());
-  const [inputTask, setInputTask] = useState<string>("");
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setDate(new Date());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
+interface HeaderProps {
+  onAddTask: (text: string) => void;
+}
+
+export default function Header({ onAddTask }: HeaderProps) {
+  const [text, setText] = useState("");
+  const palette = usePalette();
+  const canAdd = text.trim().length > 0;
+
+  const submit = () => {
+    if (!canAdd) return;
+    onAddTask(text);
+    setText("");
+  };
 
   return (
-    <View>
-      <View style={{ alignItems: "center" }}>
-        <Text>{date.toLocaleString()}</Text>
-      </View>
-      <View style={styles.subHeader}>
+    <View style={styles.container}>
+      <Clock />
+      <View style={[styles.form, { backgroundColor: palette.card }]}>
         <TextInput
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={submit}
           placeholder="New Task..."
-          style={styles.input}
-          onChangeText={setInputTask}
+          placeholderTextColor={palette.mutedText}
+          returnKeyType="done"
+          accessibilityLabel="New task"
+          style={[
+            styles.input,
+            { borderColor: palette.border, color: palette.text },
+          ]}
         />
         <Button
-          onPress={() => {
-            setTasks([
-              ...tasks,
-              {
-                id: Date.now(),
-                date: date.toLocaleString(),
-                count: tasks.length + 1,
-                text: inputTask,
-              },
-            ]);
-            setInputTask("");
-          }}
+          text="Add"
+          color={palette.primary}
+          disabled={!canAdd}
+          onPress={submit}
         />
       </View>
     </View>
@@ -50,22 +49,18 @@ export default function Header({
 }
 
 const styles = StyleSheet.create({
-  subHeader: {
+  container: { gap: 8 },
+  form: {
     flexDirection: "row",
-    backgroundColor: "white",
-    borderColor: "grey",
+    gap: 4,
     borderRadius: 5,
     padding: 10,
-    height: 60,
-    width: 300,
   },
   input: {
-    borderColor: "grey",
+    flex: 1,
+    height: 40,
     borderWidth: 1,
     borderRadius: 5,
-    padding: 10,
-    marginRight: 4,
-    display: "flex",
-    flex: 1,
+    paddingHorizontal: 10,
   },
 });

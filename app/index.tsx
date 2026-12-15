@@ -1,44 +1,51 @@
-import Header from "@/components/header";
-import Task from "@/components/task";
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-export interface TaskProps {
-  id: number;
-  date: string;
-  count: number;
-  text: string;
-}
+import Header from "@/components/header";
+import TaskItem from "@/components/task";
+import { usePalette } from "@/hooks/use-palette";
+import { useTasks } from "@/hooks/use-tasks";
+
 export default function HomeScreen() {
-  const [tasks, setTasks] = useState<TaskProps[]>([]);
+  const { tasks, addTask, toggleTask, deleteTask } = useTasks();
+  const palette = usePalette();
 
   return (
-    <View style={styles.container}>
-      <Header tasks={tasks} setTasks={setTasks} />
-      {tasks.map((task) => {
-        return (
-          <Task
-            key={task.id}
-            id={task.id}
-            date={task.date}
-            count={task.count}
-            text={task.text}
-            tasks={tasks}
-            setTasks={setTasks}
-          />
-        );
-      })}
-    </View>
+    <SafeAreaView style={[styles.screen, { backgroundColor: palette.background }]}>
+      <FlatList
+        data={tasks}
+        keyExtractor={(task) => task.id}
+        renderItem={({ item }) => (
+          <TaskItem task={item} onToggle={toggleTask} onDelete={deleteTask} />
+        )}
+        ListHeaderComponent={<Header onAddTask={addTask} />}
+        ListEmptyComponent={
+          <Text style={[styles.empty, { color: palette.mutedText }]}>
+            No tasks yet. Add one above.
+          </Text>
+        }
+        ItemSeparatorComponent={Separator}
+        ListHeaderComponentStyle={styles.header}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+      />
+    </SafeAreaView>
   );
 }
 
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    width: 300,
+  screen: { flex: 1 },
+  list: {
+    width: "100%",
+    maxWidth: 420,
     alignSelf: "center",
+    padding: 16,
   },
+  header: { marginBottom: 8 },
+  separator: { height: 8 },
+  empty: { textAlign: "center", marginTop: 16 },
 });

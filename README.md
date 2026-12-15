@@ -5,9 +5,10 @@ A minimal, cross-platform todo list application built with [React Native](https:
 ## Features
 
 - Add new tasks from an input field in the header
-- Live clock that updates every second, stamped onto new tasks
+- Live clock that updates every second; each task shows its creation time
 - Mark a task as **Done** (with a completion timestamp) and toggle it back to **Undone**
-- Delete tasks individually
+- Delete tasks individually (task numbers are never reused)
+- Empty tasks are rejected; press Enter or **Add** to submit
 - Automatic light/dark theme support via the device color scheme
 - Runs on iOS, Android, and the web from a single codebase
 
@@ -17,34 +18,31 @@ A minimal, cross-platform todo list application built with [React Native](https:
 - **React Native 0.81** + **React 19**
 - **[Expo Router](https://docs.expo.dev/router/introduction/) v6** for file-based routing with typed routes
 - **TypeScript** in strict mode with `@/*` path aliases
-- **React Navigation** (bottom tabs, native stack)
-- **react-native-reanimated** & **react-native-gesture-handler**
 - **ESLint** with `eslint-config-expo`
+- **Jest** (`jest-expo`) + **React Native Testing Library**
 
 ## Project Structure
 
 ```
 .
-├── app/                    # Expo Router screens (file-based routing)
-│   ├── _layout.tsx         # Root layout — theme provider + Stack navigator
-│   └── index.tsx           # Home screen — holds the task list state
+├── app/
+│   ├── _layout.tsx         # Root layout: theme provider, status bar, Stack
+│   └── index.tsx           # Home screen: FlatList of tasks
 ├── components/
-│   ├── header.tsx          # Live clock + new-task input + Add button
-│   ├── task.tsx            # Single task row with Done / Delete actions
-│   └── ui/
-│       └── button.tsx      # Reusable styled TouchableOpacity button
-├── constants/
-│   └── theme.ts            # Colors & Fonts for light/dark modes
+│   ├── clock.tsx           # Live clock (only this re-renders every second)
+│   ├── header.tsx          # Clock + new-task input + Add button
+│   ├── task.tsx            # One task row with Done / Delete actions
+│   └── ui/button.tsx       # Reusable Pressable button
+├── constants/theme.ts      # Light/dark palette
 ├── hooks/
-│   ├── use-color-scheme.ts        # Native color scheme hook
-│   ├── use-color-scheme.web.ts    # Web-specific variant
-│   └── use-theme-color.ts         # Resolves a color against the active theme
-├── assets/images/          # App icons, splash screen, favicon
-├── scripts/
-│   └── reset-project.js    # Moves starter code aside for a clean slate
-├── app.json                # Expo configuration
-├── package.json
-└── tsconfig.json
+│   ├── use-color-scheme*.ts # Device color scheme (web-safe variant)
+│   ├── use-now.ts          # Ticking current time
+│   ├── use-palette.ts      # Palette for the active color scheme
+│   └── use-tasks.ts        # Task state (useReducer over lib/tasks)
+├── lib/tasks.ts            # Pure task reducer + date formatting
+├── __tests__/              # Jest tests
+├── app.json
+└── package.json
 ```
 
 ## Getting Started
@@ -95,37 +93,63 @@ npm run web       # Open in the browser
 | `npm run android`       | Launch the app in the Android emulator             |
 | `npm run web`           | Launch the app in a web browser                    |
 | `npm run lint`          | Run ESLint via `expo lint`                         |
-| `npm run reset-project` | Move the starter code to `app-example/` and start fresh |
+| `npm run typecheck`     | Type-check with `tsc --noEmit`                     |
+| `npm test`              | Run the Jest test suite                            |
 
 ## How It Works
 
-The entry point is `app/_layout.tsx`, which wraps the app in a React Navigation `ThemeProvider` whose value follows the device color scheme, and renders a headerless `Stack` from Expo Router.
+`app/_layout.tsx` wraps the app in a React Navigation `ThemeProvider` that follows the device color scheme and renders a headerless `Stack`.
 
-The only screen, `app/index.tsx`, holds the list of tasks in local component state:
+All task logic lives in `lib/tasks.ts` as a pure reducer (`add`, `toggle`, `delete`), which makes it easy to test. `hooks/use-tasks.ts` wires it to `useReducer` and exposes stable `addTask`, `toggleTask` and `deleteTask` callbacks. The home screen renders the tasks in a `FlatList`, and each row is memoised, so the list doesn't re-render when the clock ticks.
 
-```ts
-const [tasks, setTasks] = useState<TaskProps[]>([]);
-```
+Each task stores its `id`, a sequential `number`, its `text`, `createdAt`, and `doneAt` (null while open).
 
-Each task has an `id`, a `date` (the timestamp when it was created), a `count` (its position in the list at creation time), and `text`. The screen renders a `<Header />` that owns the input field and pushes new tasks into state, then maps over `tasks` to render a `<Task />` component per entry. Each `<Task />` manages its own local "done" state and a completion timestamp, and can remove itself via `setTasks`.
-
-> **Note:** Tasks are kept in memory only — they are not persisted across app restarts.
+> **Note:** Tasks are kept in memory only. They are not persisted across app restarts.
 
 ## Customization
 
-- **Theme colors** — edit `constants/theme.ts` to adjust the light/dark palettes.
-- **Icons & splash screen** — replace the images under `assets/images/` and update references in `app.json`.
-- **App name / slug** — change `expo.name` and `expo.slug` in `app.json`.
+- **Colors**: edit `constants/theme.ts`.
+- **Icons & splash screen**: replace the images under `assets/images/` and update `app.json`.
 
-## Resetting the project
-
-When you want to strip the example screens and start from a blank slate, run:
+## Testing & builds
 
 ```bash
-npm run reset-project
+npm test                          # 14 Jest tests (reducer + home screen)
+npm run typecheck                 # TypeScript strict mode
+npm run lint                      # ESLint
+npx expo export --platform all    # Production JS bundles for iOS, Android and web
 ```
 
-This moves the current starter code into an `app-example/` directory and creates a fresh, empty `app/` directory.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests on every push to `main` and on every pull request.
+
+## Changelog
+
+### 2026-12-15: cleanup, bug fixes and tests
+
+**Bugs fixed**
+- The done state lived in each row component instead of in the task data.
+- Task numbers were `tasks.length + 1`, so they repeated after a delete. They now always increase.
+- The task time was always shown as "PM" and depended on the date format. It now uses the device locale.
+- The input kept its text after adding a task (it wasn't a controlled input).
+- Empty or whitespace-only tasks could be added.
+- In dark mode the clock and input text were black on a near-black background.
+- Long lists didn't scroll.
+- The static web build threw a React hydration error caused by the clock.
+- The root layout pointed at a `(tabs)` route that doesn't exist.
+
+**Refactor & performance**
+- Task logic moved into a pure reducer (`lib/tasks.ts`) used through a `useTasks` hook.
+- Tasks render in a `FlatList` with memoised rows. The clock is its own component, so only it re-renders every second.
+- Added a safe-area wrapper, a status bar, accessible `Pressable` buttons, submit on Enter, an empty state and a done-task strikethrough.
+- Light and dark palettes in `constants/theme.ts`, applied everywhere.
+
+**Cleanup**
+- Removed 9 unused dependencies (bottom tabs, navigation elements, haptics, image, symbols, web browser, reanimated, worklets, gesture handler), the starter React logos and the `reset-project` script.
+- Renamed the app from "artem5" to "Simple Todo" and added a `.gitignore`.
+
+**Tests & CI**
+- Added Jest (`jest-expo`) and React Native Testing Library with 14 tests.
+- Added `typecheck` and `test` scripts and a CI workflow.
 
 ## Learn more
 
