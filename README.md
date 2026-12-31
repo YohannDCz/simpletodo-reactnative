@@ -12,6 +12,38 @@ A minimal, cross-platform todo list application built with [React Native](https:
 - Automatic light/dark theme support via the device color scheme
 - Runs on iOS, Android, and the web from a single codebase
 
+## Design
+
+The empty list, then the list with tasks, on each screen size.
+
+<p align="center">
+  <img src="docs/screenshots/responsive.jpg" alt="Simple Todo on desktop, tablet and phone" width="100%">
+</p>
+
+### Desktop
+
+<p align="center">
+  <img src="docs/screenshots/desktop-1.jpg" alt="Simple Todo, desktop: Empty list" width="32%">
+  <img src="docs/screenshots/desktop-2.jpg" alt="Simple Todo, desktop: Tasks" width="32%">
+  <img src="docs/screenshots/desktop-3.jpg" alt="Simple Todo, desktop: More tasks" width="32%">
+</p>
+
+### Tablet
+
+<p align="center">
+  <img src="docs/screenshots/tablet-1.jpg" alt="Simple Todo, tablet: Empty list" width="24%">
+  <img src="docs/screenshots/tablet-2.jpg" alt="Simple Todo, tablet: Tasks" width="24%">
+  <img src="docs/screenshots/tablet-3.jpg" alt="Simple Todo, tablet: More tasks" width="24%">
+</p>
+
+### Mobile
+
+<p align="center">
+  <img src="docs/screenshots/mobile-1.jpg" alt="Simple Todo, mobile: Empty list" width="19%">
+  <img src="docs/screenshots/mobile-2.jpg" alt="Simple Todo, mobile: Tasks" width="19%">
+  <img src="docs/screenshots/mobile-3.jpg" alt="Simple Todo, mobile: More tasks" width="19%">
+</p>
+
 ## Tech Stack
 
 - **[Expo](https://expo.dev/) ~54** with the New Architecture enabled
